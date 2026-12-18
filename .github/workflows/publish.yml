@@ -1,0 +1,51 @@
+name: Publish verified open-media JSON
+on:
+  push:
+    branches: [main]
+    paths:
+      - open-media-resources.json
+      - .github/workflows/publish.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Materialize only verified static JSON resources
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          source = json.loads(pathlib.Path('open-media-resources.json').read_text(encoding='utf-8'))
+          site = pathlib.Path('_site')
+          for name, contents in source.items():
+              assert name == 'attribution.json' or re.fullmatch(r'addon/(family|expert|mobile)/[A-Za-z0-9_./-]+\.json', name)
+              assert all(part not in ('..','.') for part in name.split('/'))
+              json.loads(contents)
+              dest = site / name
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_text(contents, encoding='utf-8')
+          for mode in ('family','expert','mobile'):
+              assert (site / 'addon' / mode / 'manifest.json').is_file()
+          (site / 'index.html').write_text('<!doctype html><html lang="de"><meta charset="utf-8"><title>Family Open Media</title><h1>Family Open Media</h1><p>Autorisierte, frei lizenzierte Medien. Nur Metadaten.</p><ul><li><a href="addon/family/manifest.json">Familie</a></li><li><a href="addon/expert/manifest.json">Experte</a></li><li><a href="addon/mobile/manifest.json">Mobil</a></li><li><a href="attribution.json">Lizenzen</a></li></ul></html>', encoding='utf-8')
+          print('Published', len(source), 'verified JSON resources')
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
