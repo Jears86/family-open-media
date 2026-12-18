@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - open-media-resources.json
+      - adaptive.html
       - .github/workflows/publish.yml
   workflow_dispatch:
 permissions:
@@ -40,7 +41,8 @@ jobs:
               dest.write_text(contents, encoding='utf-8')
           for mode in ('family','expert','mobile'):
               assert (site / 'addon' / mode / 'manifest.json').is_file()
-          (site / 'index.html').write_text('<!doctype html><html lang="de"><meta charset="utf-8"><title>Family Open Media</title><h1>Family Open Media</h1><p>Autorisierte, frei lizenzierte Medien. Nur Metadaten.</p><ul><li><a href="addon/family/manifest.json">Familie</a></li><li><a href="addon/expert/manifest.json">Experte</a></li><li><a href="addon/mobile/manifest.json">Mobil</a></li><li><a href="attribution.json">Lizenzen</a></li></ul></html>', encoding='utf-8')
+          (site / 'index.html').write_text('<!doctype html><html lang="de"><meta charset="utf-8"><title>Family Open Media</title><h1>Family Open Media</h1><p>Autorisierte, frei lizenzierte Medien. Videos bei den Originalquellen.</p><ul><li><a href="addon/family/manifest.json">Familie</a></li><li><a href="addon/expert/manifest.json">Experte</a></li><li><a href="addon/mobile/manifest.json">Mobil</a></li><li><a href="adaptive.html">Adaptive Qualitätsauswahl (Browser)</a></li><li><a href="attribution.json">Lizenzen</a></li></ul></html>', encoding='utf-8')
+          (site / 'adaptive.html').write_bytes(pathlib.Path('adaptive.html').read_bytes())
           print('Published', len(source), 'verified JSON resources')
           PY
       - uses: actions/upload-pages-artifact@v3
