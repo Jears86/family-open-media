@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Open Media – Adaptive Qualität</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Segoe UI,sans-serif;background:#07151c;color:#ecf5f3}*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:24px}header{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}h1{font-size:clamp(25px,4vw,40px);margin:0}h2{margin-top:30px}.pill{display:inline-block;padding:6px 12px;border-radius:999px;background:#1e5948;font-weight:650}p{line-height:1.5;color:#b9d1cd}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}button,select,input{font:inherit;border:1px solid #4a7775;border-radius:10px;padding:11px 14px;background:#103842;color:#ecf5f3}button{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffcb71}.active,.primary{display:inline-block;text-decoration:none;background:#ffd174;color:#132a2a;font-weight:750;border-color:#ffd174}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.card{background:#102631;border:1px solid #426166;border-radius:16px;padding:17px;min-height:160px}.card h3{margin-top:0}.small{font-size:14px;color:#b9d1cd}.muted{color:#b3c7c3}a{color:#b9e7d9}.player{background:#091e27;border:1px solid #426166;border-radius:16px;padding:16px;margin-top:20px}video{display:block;width:100%;max-height:63vh;background:#000;border-radius:12px}.status{padding:12px 0;font-weight:650}.warn{color:#ffd174}.options{display:flex;gap:8px;flex-wrap:wrap}.details{margin:10px 0}.hidden{display:none!important}footer{border-top:1px solid #426166;margin:26px 0;padding-top:12px}label{display:block;margin:8px 0}input{max-width:110px;}
+.provider-button{display:inline-block;padding:12px 16px;border-radius:10px;text-decoration:none!important;color:#183038!important;font-weight:bold}</style></head><body><main>
+<header><div><span class="pill">CHF 0 · offene Medien</span><h1>Family Open Media</h1></div><div class="muted">V8.1 · adaptive Qualität</div></header>
+<p>Nur nachweislich autorisierte Quellen. Keine Änderung der vorhandenen Stremio-Profile. Die Empfehlung nutzt verifizierte Formatdaten und eine konservative Bandbreite; sie ist keine Garantie.</p>
+<div class="controls" id="modes"><button data-mode="family">Familie / TV</button><button data-mode="expert">Windows / Experte</button><button data-mode="mobile">iPhone / Mobil</button></div>
+<label>Verfügbare Bandbreite (Mbit/s, konservativer Schätzwert): <input type="number" min="1" max="1000" step="1" id="bandwidth"><button id="reset">Standard</button></label>
+<div class="small" id="profileDescription"></div><details><summary>Qualitätsintelligenz – Netzwerk und Gerät</summary><label><input type="checkbox" id="deviceAuto" checked> Browser-Display als zusätzlichen Gerätehinweis verwenden</label><label><input type="checkbox" id="networkAuto" checked> Automatischer Quellentest-Wert, andernfalls konservativer Profilwert</label><label>Autorisierte Quelle <select id="probeTitle"></select> <button id="probeButton">Durchsatz prüfen (max. 1 MiB)</button></label><p id="probeStatus" role="status" class="small">Keine neue Durchsatzmessung. Es findet kein Hintergrund-Download statt.</p><p class="small">Historie bleibt lokal in diesem Browser. Die Auflösung wird für neue Wiedergabeversuche angepasst; während eines stabilen Films kein erzwungener Wechsel. Native HLS-Wiedergabe kann innerhalb eines Masters adaptieren.</p></details>
+<h2>Offene Filme und Serien</h2><div id="movies" class="grid"></div>
+<section id="testSection" class="hidden"><h2>Techniktests – keine Spielfilme</h2><div id="tests" class="grid"></div></section>
+<section class="player hidden" id="playerPanel"><h2 id="now"></h2><video id="video" controls playsinline preload="metadata"></video><div class="status" id="status" role="status"></div><div id="versions" class="options"></div><p class="small" id="source"></p><button id="stop">Wiedergabe stoppen</button> <button id="continue" class="hidden primary">Weiter abspielen</button></section>
+<footer><p class="small">Die Wiedergabe erfolgt direkt von Rechteinhaber bzw. frei lizenzierter veröffentlichter Datei. Keine Proxy-Umleitung, keine Werbung eingebaut, keine Zugangsdaten. Externe Quellen können zeitweise nicht erreichbar sein. Stremio-Add-on: getrennte statische Manifeste sind im Paket vorhanden; TV-Remotezugriff und Aktivierung müssen separat verifiziert werden.</p></footer>
+</main><script>
+const Catalog={"schemaVersion":1,"date":"2026-12-18","profiles":{"family":{"name":"Familie / Samsung The Frame","bandwidthMbps":25,"maxResolution":2160,"maxVideoMbps":80,"codecs":["h264","hevc","vp8","vp9"],"audio":["aac","ac3","eac3","vorbis","opus","none"],"hdr":["sdr","hdr10","hdr10+"],"maxChoices":2,"preferAdaptive":true},"expert":{"name":"Windows / Experte","bandwidthMbps":45,"maxResolution":2160,"maxVideoMbps":150,"codecs":["h264","hevc","vp8","vp9"],"audio":["aac","ac3","eac3","vorbis","opus","none"],"hdr":["sdr","hdr10","hdr10+"],"maxChoices":99,"preferAdaptive":false},"mobile":{"name":"iPhone / Safari + VLC","bandwidthMbps":12,"maxResolution":1080,"maxVideoMbps":25,"codecs":["h264"],"audio":["aac"],"hdr":["sdr"],"maxChoices":2,"preferAdaptive":false,"webDirectPreferred":true}},"titles":[{"id":"fs8_ada","type":"movie","name":"Ada & Zangemann","year":2024,"duration":1893,"language":"de","category":"film","description":"Deutschsprachiger Animationsfilm über Ada, eine neugierige Tüftlerin. © 2024 Free Software Foundation Europe e.V. – CC BY-SA 4.0. Unveränderte Wiedergabe.","rights":"https://fsfe.org/activities/ada-zangemann/movie.de.html","license":"https://creativecommons.org/licenses/by-sa/4.0/","official":"https://media.fsfe.org/w/aw4EHJYVBSQGHPS22xXBG2","poster":"https://media.fsfe.org/lazy-static/thumbnails/f6d902aa-65a3-4bf2-a60e-5a865907bc2b.jpg","versions":[{"id":"ada-1080-mp4","url":"https://media.fsfe.org/static/streaming-playlists/hls/4d14d23e-8968-4aad-a966-0d84b22aaa65/4cf73109-79e1-49fa-a081-b5dd166c49cb-1080-fragmented.mp4","res":1080,"codec":"h264","audio":"aac","language":"de","languageEvidence":"Rechteinhaber-API: German; Tonspur vorhanden, Container-Tag und","hdr":"sdr","bytes":371279205,"averageMbps":1.569393,"videoMbps":1.246806,"kind":"mp4","evidence":"FSFE API /metadata/125873","availability":"provider_verified","fps":25,"width":1920,"audioChannels":2},{"id":"ada-hls","url":"https://media.fsfe.org/static/streaming-playlists/hls/4d14d23e-8968-4aad-a966-0d84b22aaa65/833f10ee-e1c9-4f9b-9a1e-5a82f7b48bfe-master.m3u8","res":1080,"codec":"h264","audio":"aac","language":"de","languageEvidence":"Rechteinhaber-API: German, DE-Film","hdr":"sdr","bytes":null,"averageMbps":1.569393,"videoMbps":1.246806,"kind":"hls","adaptive":true,"evidence":"FSFE API: Master-Playlist 1080/720/360, max. 1080p Durchschnittswert; Desktop Stremio Wiedergabe am 18.12.2026 bestätigt.","availability":"live_v8_native","fps":25,"width":1920,"audioChannels":2},{"id":"ada-720-mp4","url":"https://media.fsfe.org/static/streaming-playlists/hls/4d14d23e-8968-4aad-a966-0d84b22aaa65/6a469666-001a-4cf1-aa11-0afc207f1276-720-fragmented.mp4","res":720,"codec":"h264","audio":"aac","language":"de","languageEvidence":"Rechteinhaber-API: German; Tonspur vorhanden, Container-Tag und","hdr":"sdr","bytes":227382387,"averageMbps":0.961142,"videoMbps":0.638837,"kind":"mp4","evidence":"FSFE API /metadata/125876","availability":"provider_verified","fps":25,"width":1280,"audioChannels":2}]},{"id":"fs8_caminandes","type":"series","name":"Caminandes – offene Kurzfilmserie","year":2013,"category":"series","description":"Zwei offene Folgen der Blender-Kurzfilmserie; ohne gesprochene Handlung. Folgen 2 und 3, nicht vollständige Serie. Urheber und Lizenz siehe jeweilige Folge.","rights":"https://caminandes.com/episodes/llama-drama/","official":"https://caminandes.com/episodes/llama-drama/","episodes":[{"id":"fs8_cam2","season":1,"episode":2,"name":"Gran Dillama","duration":146,"language":"none","description":"© Caminandes.com / Pablo Vazquez, Beorn Leonard, Francesco Siddi; Soundtrack Jan Morgenstern. CC BY-SA 3.0.","rights":"https://commons.wikimedia.org/wiki/File:Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm","license":"https://creativecommons.org/licenses/by-sa/3.0/","versions":[{"id":"cam2-1080","url":"https://upload.wikimedia.org/wikipedia/commons/7/7c/Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm","res":1080,"codec":"vp8","audio":"vorbis","language":"none","languageEvidence":"Dialogfreie Animationskurzserie; keine deutsche Tonspur behauptet","hdr":"sdr","bytes":null,"averageMbps":2.36,"videoMbps":null,"kind":"webm","availability":"live_v8_native","evidence":"Wikimedia-Dateiseite: 1080p VP8/Vorbis, 2,36 Mbit/s; Desktop Stremio Wiedergabe am 18.12.2026 bestätigt."}]},{"id":"fs8_cam3","season":1,"episode":3,"name":"Llamigos","duration":150,"language":"none","description":"© Blender Foundation / Caminandes. CC BY 3.0. Originalcredits bleiben enthalten.","rights":"https://commons.wikimedia.org/wiki/File:Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm","license":"https://creativecommons.org/licenses/by/3.0/","versions":[{"id":"cam3-1080","url":"https://upload.wikimedia.org/wikipedia/commons/a/ab/Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm","res":1080,"codec":"vp8","audio":"vorbis","language":"none","languageEvidence":"Dialogfreie Animationskurzserie; keine deutsche Tonspur behauptet","hdr":"sdr","bytes":null,"averageMbps":3.2,"videoMbps":null,"kind":"webm","availability":"live_v8_native","evidence":"Wikimedia-Dateiseite: 1080p VP8/Vorbis, 3,2 Mbit/s; Desktop Stremio Wiedergabe am 18.12.2026 bestätigt."}]}]},{"id":"fs8_bbb_test","type":"movie","name":"Big Buck Bunny – 30-Sekunden-Test","year":2008,"duration":30,"language":"none","category":"test","description":"Technischer Test, kein vollständiger Film. © 2008 Blender Foundation, CC BY 3.0 / Renesas-Testdateien.","rights":"https://peach.blender.org/about/","license":"https://creativecommons.org/licenses/by/3.0/","official":"https://github.com/renesas-rz/media","versions":[{"id":"bbb-1080","url":"https://raw.githubusercontent.com/renesas-rz/media/main/Big_Buck_Bunny/big_buck_bunny_1080p_30fps_30s.mp4","res":1080,"codec":"h264","audio":"unknown","language":"none","hdr":"sdr","bytes":null,"averageMbps":null,"kind":"mp4","evidence":"V5 1080p gestartete direkte Testdatei; Bitrate/Audio nicht belegt","availability":"live_v5"},{"id":"bbb-2160","url":"https://raw.githubusercontent.com/renesas-rz/media/main/Big_Buck_Bunny/bbb_sunflower_h265_2160p_30fps_30s.mp4","res":2160,"codec":"hevc","audio":"unknown","language":"none","hdr":"sdr","bytes":null,"averageMbps":null,"kind":"mp4","evidence":"V5 4K gestartet, 30 s; Bitrate/Audio nicht belegt","availability":"live_v5"}]},{"id":"fs8_hdr_test","type":"movie","name":"Ultra-4K HDR10 – Techniktest","duration":30,"year":2024,"category":"test","language":"none","description":"Testmuster (kein Film, ohne Audio bei 150 Mbit/s verifiziert). © Gnattu, CC BY-SA. V7-Kurztest, keine Dauerleistung garantiert.","rights":"https://mirror.lzu.edu.cn/jellyfin/test-videos/","license":"https://creativecommons.org/licenses/by-sa/4.0/","official":"https://repo.jellyfin.org/test-videos/HDR/HDR10/HEVC/","versions":[{"id":"hdr-40","url":"https://repo.jellyfin.org/test-videos/HDR/HDR10/HEVC/Test%20Jellyfin%204K%20HEVC%20HDR10%2040M.mp4","res":2160,"codec":"hevc","audio":"none","language":"none","hdr":"hdr10","averageMbps":40,"videoMbps":40,"bytes":null,"kind":"mp4","evidence":"V7 nominaler Testwert; Live kurz erfolgreich","availability":"live_v7","testOnly":true},{"id":"hdr-80","url":"https://repo.jellyfin.org/test-videos/HDR/HDR10/HEVC/Test%20Jellyfin%204K%20HEVC%20HDR10%2080M.mp4","res":2160,"codec":"hevc","audio":"none","language":"none","hdr":"hdr10","averageMbps":80,"videoMbps":80,"bytes":null,"kind":"mp4","evidence":"V7 nominaler Testwert; Live kurz erfolgreich","availability":"live_v7","testOnly":true},{"id":"hdr-150","url":"https://repo.jellyfin.org/test-videos/HDR/HDR10/HEVC/Test%20Jellyfin%204K%20HEVC%20HDR10%20150M.mp4","res":2160,"codec":"hevc","audio":"none","language":"none","hdr":"hdr10","averageMbps":147.664622,"videoMbps":147.661,"bytes":552819432,"kind":"mp4","evidence":"V7 FFprobe: 147,66 Mbit/s; Live deutliche Verzögerungen","availability":"live_v7_stalled","testOnly":true}]}]};
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FamilyEngine=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+const MAX_AGE=14*24*60*60*1000, PROBE_AGE=10*60*1000;
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+function items(catalog){return catalog.titles.flatMap(t=>t.type==='series'?t.episodes.map(e=>({...e,type:'series',parent:t.id,category:t.category,official:t.official})): [t]);}
+function average(v,item){if(Number.isFinite(v.averageMbps)&&v.averageMbps>0)return v.averageMbps;if(Number.isFinite(v.bytes)&&v.bytes>0&&item.duration>0)return v.bytes*8/item.duration/1e6;return null;}
+function verified(v,item){try{const u=new URL(v.url);return !!(item.license&&item.rights&&u.protocol==='https:'&&['media.fsfe.org','upload.wikimedia.org','raw.githubusercontent.com','repo.jellyfin.org'].includes(u.hostname)&&v.evidence&&v.availability);}catch{return false;}}
+function fresh(h,now=Date.now(),maxAge=MAX_AGE){const age=now-Date.parse(h?.at||'');return Number.isFinite(age)&&age>=0&&age<=maxAge;}
+function historyStats(h,now){if(!fresh(h,now))return {sampleCount:0,failRatio:0,stallRatio:0,startSeconds:null,failed:false};
+ const count=Number.isFinite(h.attempts)&&h.attempts>0?h.attempts:1;
+ return {sampleCount:count,failRatio:clamp(Number.isFinite(h.failures)?h.failures/count:h.failed?1:0,0,1),stallRatio:Math.max(0,Number(h.waitSeconds||0)/Math.max(1,Number(h.playSeconds||0))),startSeconds:Number.isFinite(h.startSeconds)?h.startSeconds:null,failed:h.failed===true};}
+function network(v,p,opts,h){const now=opts.now??Date.now();let bw=Number.isFinite(opts.bandwidthMbps)&&opts.bandwidthMbps>0?clamp(opts.bandwidthMbps,0.1,1000):p.bandwidthMbps;let basis=opts.bandwidthMbps?'Eingabe/Schätzung':'Profilvorgabe';
+ const sample=opts.probes?.[new URL(v.url).hostname];
+ if(fresh(sample,now,PROBE_AGE)&&sample.bytes>=262144&&Number.isFinite(sample.mbps)&&sample.mbps>0&&sample.complete===true){
+  const observed=clamp(sample.mbps,0.1,1000);
+  bw=opts.autoBandwidth?observed:Math.min(bw,observed);basis='Kurzer HTTPS-Quellentest (keine Dauerbandbreitengarantie)';
+ }
+ const reserve=clamp(.20+(h.stallRatio>.03?.10:0)+(h.failRatio>.5?.05:0),.20,.40);
+ return {availableMbps:bw,averageBudgetMbps:bw*(1-reserve),reservePct:Math.round(reserve*100),basis};}
+function quality(v,item,p,opts,a,history){
+ const r=Math.min(v.res,2160);
+ // Resolution is meaningful only after all constraints; estimate encode efficiency
+ // from the supplied technical metadata. This is NOT an objective VMAF/PSNR score.
+ const resolution= r>=2160?72:r>=1440?57:r>=1080?42:r>=720?27:r>=480?16:8;
+ const rate=Number.isFinite(v.videoMbps)&&v.videoMbps>0?v.videoMbps:null;
+ const fps=Number.isFinite(v.fps)&&v.fps>0?v.fps:null;
+ const width=Number.isFinite(v.width)&&v.width>0?v.width:r*16/9;
+ const efficiency={hevc:1.5,av1:1.6,vp9:1.3,h264:1,vp8:.8}[v.codec]||1;
+ const proxy=rate&&fps?(rate*1e6/(width*r*fps))*efficiency:null;
+ const encode=proxy===null?0:clamp(Math.log2(proxy/.07)*6,-18,10);
+ const measured=v.qualityMetrics?.method==='VMAF'&&v.qualityMetrics.evidence&&Number.isFinite(v.qualityMetrics.score)?clamp((v.qualityMetrics.score-75)*.35,-20,9):0;
+ const hdr=v.hdr==='hdr10+'?10:v.hdr==='hdr10'?8:0;
+ const channels=Number.isFinite(v.audioChannels)?Math.min(v.audioChannels,8):0;
+ const audio=(['truehd','flac','dts-hd-ma','pcm'].includes(v.audio)?5:0)+(channels>2?2:0)+(v.language==='none'?0:v.audio==='none'?-10:0);
+ const adaptive=v.adaptive?(p.preferAdaptive?5:p.webDirectPreferred?-5:0):0;
+ const decode=opts.decodeInfo?.[v.id]?.powerEfficient===true?2:0;
+ const observed=['live_v5','live_v7','live_v8_native'].includes(v.availability)?3:0;
+ const reliability=history.sampleCount?(-history.failRatio*20-Math.min(15,history.stallRatio*100)-(history.failed?12:0)-(history.startSeconds===null?0:Math.min(6,history.startSeconds/2))):0;
+ // Language is lexicographic: a compatible German version always outranks
+ // a compatible non-German version, irrespective of its resolution and file size.
+ const languageRank=v.language==='de'&&v.languageEvidence?4:v.language==='none'?2:v.language==='unknown'?0:1;
+ return {languageRank,score:languageRank*1000+resolution+encode+measured+hdr+audio+adaptive+decode+observed+reliability,
+   quality:{resolution,compressionProxy:proxy,compressionScore:encode,measuredQualityScore:measured,hdrBonus:hdr,audioBonus:audio,adaptiveBonus:adaptive,decoderBonus:decode,reliabilityAdjustment:reliability,verifiedObservationBonus:observed}};
+}
+function recommend(catalog,id,profileKey,opts={}){
+ const item=items(catalog).find(t=>t.id===id);if(!item)return {recommended:[],manual:[],rejected:[],item:null};
+ const p=catalog.profiles[profileKey];if(!p)throw new Error('Unbekanntes Profil');
+ const expert=profileKey==='expert', now=opts.now??Date.now(), out={item,recommended:[],manual:[],rejected:[]},seen=new Set();
+ const maxRes=Math.min(p.maxResolution,Number.isFinite(opts.device?.maxResolution)?opts.device.maxResolution:p.maxResolution);
+ const supportedHDR=opts.device?.hdr? p.hdr.filter(x=>opts.device.hdr.includes(x)):p.hdr;
+ for(const v of item.versions){
+  if(!verified(v,item)){out.rejected.push({id:v.id,reason:'Keine belegte autorisierte HTTPS-Quelle'});continue;}
+  if(seen.has(v.url))continue;seen.add(v.url);
+  const a=average(v,item), estimatedPeak=Number.isFinite(v.peakMbps)&&v.peakMbps>0?v.peakMbps:a===null?null:a*1.5;
+  const h=historyStats(opts.history?.[v.id],now), net=network(v,p,opts,h), reason=[];
+  if(v.res>maxRes)reason.push('Auflösung über Geräte-/Displaygrenze');
+  if(!p.codecs.includes(v.codec)||opts.device?.codecs&&!opts.device.codecs.includes(v.codec))reason.push('Videocodec im Profil nicht bestätigt');
+  if(!p.audio.includes(v.audio)||opts.device?.audio&&!opts.device.audio.includes(v.audio))reason.push('Audio im Profil nicht bestätigt');
+  if(!supportedHDR.includes(v.hdr))reason.push('HDR nicht bestätigt');
+  if((v.videoMbps??a??0)>p.maxVideoMbps)reason.push('Video über Geräte-Budget');
+  const decode=opts.decodeInfo?.[v.id];
+  if(decode?.supported===false||decode?.smooth===false)reason.push('Dekoder meldet nicht unterstützt/nicht flüssig');
+  if(a===null)reason.push('Durchschnittsbitrate unbekannt');
+  else if(a>net.averageBudgetMbps||estimatedPeak>net.availableMbps)reason.push('Zu wenig Durchsatzreserve');
+  if(v.availability==='live_v7_stalled'&&!(h.sampleCount>=2&&h.failRatio===0&&h.stallRatio<.01&&Number(opts.history?.[v.id]?.playSeconds)>=60))reason.push('V7-Wiedergaberückstand');
+  if(opts.canPlay&&!opts.canPlay(v))reason.push('Browser meldet Format nicht unterstützt');
+  if(opts.failedIds?.includes(v.id))reason.push('In diesem Lauf bereits fehlgeschlagen');
+  if(item.category==='test'&&!opts.diagnostics)reason.push('Techniktest, nicht Familieninhalt');
+  const compatible=reason.length===0, q=quality(v,item,p,opts,a,h);
+  const v2={...v,averageMbps:a,estimatedPeakMbps:estimatedPeak,peakBasis:Number.isFinite(v.peakMbps)&&v.peakMbps>0?'gemeldet':'geschätzt: Faktor 1.5',network:net,...q,warnings:reason,compatible};
+  if(compatible)out.recommended.push(v2);else if(expert&&!opts.failedIds?.includes(v.id))out.manual.push(v2);else out.rejected.push({id:v.id,reason:reason.join('; ')});
+ }
+ const sorter=(a,b)=>b.score-a.score||String(a.id).localeCompare(String(b.id));
+ out.recommended.sort(sorter);out.manual.sort(sorter);
+ if(!expert&&!opts.allChoices)out.recommended=out.recommended.slice(0,p.maxChoices);
+ return out;
+}
+function candidates(r){return r.recommended.map(v=>v.id);}
+function nextAttempt(queue,attempted,max=3){if(attempted.size>=max)return null;return queue.find(v=>!attempted.has(v.id))||null;}
+function nextEpisode(catalog,id){const series=catalog.titles.find(t=>t.type==='series'&&t.episodes.some(e=>e.id===id));if(!series)return null;const episodes=series.episodes.slice().sort((a,b)=>a.season-b.season||a.episode-b.episode);return episodes[episodes.findIndex(e=>e.id===id)+1]||null;}
+function addHistory(old,observation,now=Date.now()){
+ const o=fresh(old,now)?old||{}:{}, attempts=Math.min(19,Number(o.attempts||0));
+ const scale=attempts>=19?.95:1;
+ return {at:new Date(now).toISOString(),attempts:attempts+1,failures:Number(o.failures||0)*scale+(observation.failed?1:0),failed:!!observation.failed,
+ startSeconds:Number.isFinite(observation.startSeconds)?(Number.isFinite(o.startSeconds)?o.startSeconds*.7+observation.startSeconds*.3:observation.startSeconds):o.startSeconds??null,
+ playSeconds:Number(o.playSeconds||0)*scale+clamp(Number(observation.playSeconds||0),0,14400),waitSeconds:Number(o.waitSeconds||0)*scale+clamp(Number(observation.waitSeconds||0),0,14400)};
+}
+return {items,average,verified,recommend,candidates,nextAttempt,nextEpisode,addHistory,historyStats};
+});
+
+
+const E=FamilyEngine,$=id=>document.getElementById(id),video=$('video');
+let mode='family',bw=25,current=null,queue=[],attempted=new Set(),timer=null,started=0,firstFrame=false,pendingResume=0,run=0,history={},probes={},decodeInfo={},measurementBusy=false;
+try{history=JSON.parse(localStorage.getItem('fs8-history')||'{}')||{};probes=JSON.parse(sessionStorage.getItem('fs8-probes')||'{}')||{};}catch{}
+const save=()=>{try{localStorage.setItem('fs8-history',JSON.stringify(history));sessionStorage.setItem('fs8-probes',JSON.stringify(probes));}catch{}};
+function canPlay(v){if(v.kind==='hls')return !!video.canPlayType('application/vnd.apple.mpegurl');if(v.kind==='webm')return !!video.canPlayType('video/webm; codecs="vp8, vorbis"');if(v.codec==='h264')return !!video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"');if(v.codec==='hevc')return !!video.canPlayType('video/mp4; codecs="hvc1"');return false;}
+function browserDevice(){
+ if(!$('deviceAuto').checked)return undefined;
+ const ratio=window.devicePixelRatio||1, width=Math.round(screen.width*ratio),height=Math.round(screen.height*ratio);
+ const short=Math.min(width,height), long=Math.max(width,height);
+ const maxResolution=long>=3800&&short>=2100?2160:long>=2500&&short>=1400?1440:long>=1850&&short>=1000?1080:long>=1200&&short>=680?720:480;
+ const hdr=matchMedia('(dynamic-range: high)').matches?['sdr','hdr10']:['sdr'];
+ return {maxResolution,hdr,width,height};
+}
+function params(diagnostics=false,allChoices=false,failedIds=[]){return {bandwidthMbps:bw,autoBandwidth:$('networkAuto').checked,device:browserDevice(),probes,decodeInfo,history,canPlay,diagnostics,allChoices,failedIds};}
+function describeDevice(){const d=browserDevice();return d?'Browser-Displayhinweis: '+d.width+' × '+d.height+', bis '+d.maxResolution+'p; HDR10+ wird nicht automatisch als bestätigt angenommen.':'Gewähltes Geräteprofil, nicht automatisch erkannt.';}
+async function assessDecoders(){
+ if(!navigator.mediaCapabilities?.decodingInfo)return;
+ // Query only exact declared codec configurations; do not invent codec profiles.
+ for(const item of E.items(Catalog))for(const v of item.versions){
+  if(!v.mimeType||!v.width||!v.fps||!v.videoMbps)continue;
+  try{const result=await navigator.mediaCapabilities.decodingInfo({type:v.kind==='hls'?'media-source':'file',video:{contentType:v.mimeType,width:v.width,height:v.res,bitrate:Math.round(v.videoMbps*1e6),framerate:v.fps}});decodeInfo[v.id]={supported:result.supported,smooth:result.smooth,powerEfficient:result.powerEfficient};}catch{}
+ }
+ render();
+}
+function setMode(m){stop();mode=m;bw=Catalog.profiles[m].bandwidthMbps;$('bandwidth').value=bw;render();}
+function pickProbe(item){return item.versions.find(v=>E.verified(v,item)&&v.kind==='mp4')||item.versions.find(v=>E.verified(v,item)&&v.kind==='webm');}
+async function probe(id){
+ if(measurementBusy)return;
+ const item=E.items(Catalog).find(t=>t.id===id),v=item&&pickProbe(item);
+ if(!v)return;
+ const host=new URL(v.url).hostname, maxBytes=1048576, start=performance.now(),ctrl=new AbortController();
+ let bytes=0, reader, t=setTimeout(()=>ctrl.abort(),12000);measurementBusy=true;$('probeStatus').textContent='Kurzer Test von '+host+' (max. 1 MiB)…';
+ try{
+  const r=await fetch(v.url,{headers:{Range:'bytes=0-'+(maxBytes-1)},cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});
+  if(r.status!==206||!r.body)throw Error('Quelle bestätigt keinen Byte-Range-Test');
+  reader=r.body.getReader();
+  while(bytes<maxBytes){const part=await reader.read();if(part.done)break;bytes+=part.value.byteLength;if(bytes>=maxBytes)break;}
+  const elapsed=(performance.now()-start)/1000;
+  if(bytes<262144||elapsed<=0)throw Error('Zu wenige Bytes für einen brauchbaren Test');
+  const measured=bytes*8/elapsed/1e6;
+  probes[host]={at:new Date().toISOString(),bytes,mbps:measured,complete:true};save();
+  $('probeStatus').textContent=host+': '+measured.toFixed(1)+' Mbit/s, '+Math.round(bytes/1024)+' KiB. Kurzzeitwert inkl. Verbindungsaufbau, keine Garantie für dauerhafte Leistung.';
+ }catch(err){$('probeStatus').textContent='Messung nicht verfügbar ('+err.message+'). Konservativer Profilwert bleibt aktiv.';}
+ finally{if(reader)try{await reader.cancel()}catch{}ctrl.abort();clearTimeout(t);measurementBusy=false;render();}
+}
+function render(){
+ document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x.dataset.mode===mode));$('profileDescription').textContent=Catalog.profiles[mode].name+' · '+describeDevice()+' · Hauptsprache Deutsch, Qualität vor Dateigrösse; mindestens 20 % Dauerreserve.';
+ $('bandwidth').disabled=$('networkAuto').checked;
+ $('movies').replaceChildren();$('tests').replaceChildren();$('testSection').classList.toggle('hidden',mode!=='expert');
+ const probeItems=E.items(Catalog).filter(e=>(e.category!=='test'||mode==='expert')&&pickProbe(e));
+ const prev=$('probeTitle').value;
+ $('probeTitle').replaceChildren(...probeItems.map(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name;return o;}));if(probeItems.some(e=>e.id===prev))$('probeTitle').value=prev;
+ $('probeButton').disabled=measurementBusy||!probeItems.length;
+ for(const t of Catalog.titles){
+  if(t.category==='test'&&mode!=='expert')continue;
+  const card=document.createElement('article');card.className='card';
+  const h=document.createElement('h3');h.textContent=t.name;card.append(h);
+  const p=document.createElement('p');p.className='small';p.textContent=t.description;card.append(p);
+  for(const e of t.type==='series'?t.episodes:[t]){
+   const r=E.recommend(Catalog,e.id,mode,params(t.category==='test'));
+   if(e.id==='fs8_ada'&&mode!=='expert'){
+    const preferred=document.createElement('a');preferred.className='primary provider-button';preferred.href=e.official;preferred.target='_blank';preferred.rel='noopener noreferrer';preferred.textContent='Jetzt beim Originalplayer ansehen';card.append(preferred);
+    const note=document.createElement('p');note.className='small';note.textContent='Offizieller Player im Browser und HLS in Desktop-Stremio erfolgreich getestet. Direkte Browser-MP4-Wiedergabe war nicht zuverlässig.';card.append(note);continue;
+   }
+   if(!r.recommended.length&&!r.manual.length){const line=document.createElement('p');line.className='warn small';line.textContent=e.name+': kein automatisch geeignetes Format';card.append(line);continue;}
+   const btn=document.createElement('button');btn.className='primary';btn.textContent=t.type==='series'?'Folge '+e.episode+' · '+e.name:'Jetzt ansehen';btn.addEventListener('click',()=>open(e.id,t.category==='test'));card.append(btn);
+   const best=r.recommended[0];if(best){const hint=document.createElement('p');hint.className='small';hint.textContent='Empfehlung: '+best.res+'p '+best.codec.toUpperCase()+' · '+(best.language==='de'?'Deutsch':best.language==='none'?'ohne Dialog':'Sprache nicht bestätigt')+' · '+(best.averageMbps?.toFixed(2)||'?')+' Mbit/s Ø · '+best.network.reservePct+' % Reserve';card.append(hint);}
+  }
+  if(t.official){const p=document.createElement('p'),a=document.createElement('a');a.href=t.official;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Originalquelle / Lizenzinformationen';p.append(a);card.append(p);}
+  (t.category==='test'?$('tests'):$('movies')).append(card);
+ }
+}
+function clearTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
+function status(msg){$('status').textContent=msg;}
+function endWait(){const s=current?.stats;if(s?.waitStart){s.waitSeconds+=(performance.now()-s.waitStart)/1000;s.waitStart=0;}}
+function finishAttempt(failed=false){
+ const s=current?.stats;if(!s||s.done||!current?.v)return;
+ endWait();s.done=true;
+ if(failed||s.startSeconds!==null){history[current.v.id]=E.addHistory(history[current.v.id],{failed,startSeconds:s.startSeconds,playSeconds:s.playSeconds,waitSeconds:s.waitSeconds});save();}
+}
+function stop(){finishAttempt(false);run++;clearTimer();current=null;queue=[];attempted.clear();video.pause();video.removeAttribute('src');video.load();$('playerPanel').classList.add('hidden');$('continue').classList.add('hidden');}
+function open(id,diagnostics=false){
+ stop();const r=E.recommend(Catalog,id,mode,params(diagnostics,true));if(!r.item)return;current={id,item:r.item,diagnostics};queue=r.recommended.slice();attempted=new Set();
+ $('playerPanel').classList.remove('hidden');$('now').textContent=r.item.name;$('versions').replaceChildren();
+ const visible=mode==='expert'?[...r.recommended,...r.manual]:r.recommended.slice(0,Catalog.profiles[mode].maxChoices);
+ for(const v of visible){const b=document.createElement('button');b.textContent=(v.compatible?'':'⚠ ')+v.res+'p '+v.codec.toUpperCase()+' · '+(v.language==='de'?'DE':v.language==='none'?'ohne Dialog':'?')+(v.averageMbps?' · '+v.averageMbps.toFixed(2)+' Mbit/s':' · Bitrate unbekannt')+(v.hdr==='sdr'?'':' · '+v.hdr.toUpperCase())+(v.adaptive?' · adaptiv':'');b.title=v.warnings.length?v.warnings.join('; '):'Durchsatz: '+v.network.basis+'; Reserve '+v.network.reservePct+' %';b.onclick=()=>{finishAttempt(false);attempted=new Set();queue=r.recommended.slice();if(!queue.some(x=>x.id===v.id))queue.unshift(v);play(v,0);};$('versions').append(b);}
+ $('source').textContent=r.item.description+' · '+r.item.rights;
+ const first=E.nextAttempt(queue,attempted);if(first)play(first,0);else status('Keine automatisch geeignete Quelle. Im Expertenmodus sind geprüfte Optionen manuell auswählbar.');
+ $('playerPanel').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function play(v,resume){
+ if(!current||attempted.has(v.id)||attempted.size>=3)return;
+ const token=++run;clearTimer();attempted.add(v.id);current.v=v;current.stats={startSeconds:null,playSeconds:0,waitSeconds:0,waitStart:0,lastTime:null,done:false};started=performance.now();firstFrame=false;pendingResume=resume||0;
+ status('Lädt: '+v.res+'p '+v.codec.toUpperCase()+' …');$('continue').classList.add('hidden');video.src=v.url;video.load();timer=setTimeout(()=>fail('Start länger als 12 Sekunden',token),12000);
+ video.play().catch(e=>{if(run!==token)return;if(e.name==='NotAllowedError'){clearTimer();$('continue').classList.remove('hidden');status('Bitte Wiedergabe mit einem Tastendruck bestätigen.');}else if(e.name!=='AbortError')fail('Player meldet '+e.name,token);});
+}
+function fail(reason,token=run){
+ if(!current?.v||run!==token)return;
+ clearTimer();finishAttempt(true);const resume=Number.isFinite(video.currentTime)?video.currentTime:0;
+ queue=E.recommend(Catalog,current.id,mode,params(current.diagnostics,true,[...attempted])).recommended;
+ const next=E.nextAttempt(queue,attempted);
+ if(next){status(reason+' – Ersatz wird geladen.');play(next,resume);}
+ else{++run;current.v=null;video.pause();status(reason+' – kein weiterer bestätigter Ersatz. Bitte Originalquelle öffnen.');}
+}
+video.addEventListener('loadedmetadata',()=>{if(current&&pendingResume>0&&Number.isFinite(video.duration)&&pendingResume<video.duration){try{video.currentTime=pendingResume;}catch{}pendingResume=0;}});
+video.addEventListener('playing',()=>{if(!current?.v)return;clearTimer();endWait();if(!firstFrame){firstFrame=true;current.stats.startSeconds=(performance.now()-started)/1000;status('Läuft · '+current.v.res+'p · Start '+current.stats.startSeconds.toFixed(2)+' s (Browserereignis „playing“).');}else status('Läuft wieder.');});
+video.addEventListener('timeupdate',()=>{const s=current?.stats;if(!s||!firstFrame||video.seeking||video.paused)return;const t=video.currentTime;if(s.lastTime!==null){const d=t-s.lastTime;if(d>0&&d<3)s.playSeconds+=d;}s.lastTime=t;});
+video.addEventListener('seeking',()=>{if(current?.stats){endWait();current.stats.lastTime=null;}});
+video.addEventListener('waiting',()=>{if(!current?.v||video.paused||!firstFrame||video.seeking)return;const s=current.stats;if(!s.waitStart)s.waitStart=performance.now();if(timer!==null)return;const t=run;status('Puffert …');timer=setTimeout(()=>fail('Pufferwartezeit über 10 Sekunden',t),10000);});
+video.addEventListener('stalled',()=>{if(!current?.v||video.paused||!firstFrame||video.seeking||timer!==null||video.readyState>=3)return;const s=current.stats;if(!s.waitStart)s.waitStart=performance.now();const t=run;timer=setTimeout(()=>fail('Datenfluss unterbrochen',t),10000);});
+video.addEventListener('pause',()=>{if(firstFrame){endWait();clearTimer();if(current?.stats)current.stats.lastTime=null;}});
+video.addEventListener('error',()=>{if(current?.v&&video.error&&video.currentSrc===current.v.url)fail('Quelle konnte nicht abgespielt werden');});
+video.addEventListener('ended',()=>{clearTimer();if(!current?.v)return;finishAttempt(false);const next=E.nextEpisode(Catalog,current.id);if(mode!=='expert'&&next&&E.recommend(Catalog,next.id,mode,params(false)).recommended.length){open(next.id);return;}status('Wiedergabe beendet.');});
+$('continue').onclick=()=>video.play().catch(()=>status('Wiedergabe konnte nicht gestartet werden.'));
+$('stop').onclick=stop;document.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>setMode(x.dataset.mode));
+$('reset').onclick=()=>{bw=Catalog.profiles[mode].bandwidthMbps;$('bandwidth').value=bw;$('networkAuto').checked=true;render();};
+$('bandwidth').onchange=()=>{const v=Number($('bandwidth').value);bw=v>0?Math.min(1000,v):Catalog.profiles[mode].bandwidthMbps;render();};
+$('networkAuto').onchange=render;$('deviceAuto').onchange=render;$('probeButton').onclick=()=>probe($('probeTitle').value);
+window.addEventListener('pagehide',()=>finishAttempt(false));
+setMode('family');assessDecoders();
+</script></body></html>
